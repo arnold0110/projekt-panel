@@ -152,6 +152,23 @@
   @media (max-width: 700px) { .cgrid { grid-template-columns: 1fr; } }
   .row.end { justify-content: flex-end; margin-top: 6px; }
   .sep-top { margin-top: 4px; }
+  /* Anleitung */
+  .guide ol.steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .guide ol.steps > li { counter-increment: st; position: relative; padding-left: 38px; }
+  .guide ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .guide h3 { margin: 2px 0 4px; font-size: 14px; }
+  .guide p, .guide ul { margin: 4px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .guide ul { padding-left: 18px; }
+  .guide b { color: var(--text); }
+  .guide code { font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+  .guide .cmd { display: flex; align-items: center; gap: 8px; margin: 5px 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 6px 6px 10px; }
+  .guide .cmd code { flex: 1; border: 0; background: none; padding: 0; word-break: break-all; color: var(--text); }
+  .guide .cmd .btn { padding: 3px 8px; font-size: 12px; }
+  .guide .quote { border-left: 3px solid var(--accent); padding: 4px 10px; background: var(--bg); border-radius: 0 6px 6px 0; color: var(--text); }
+  .guide .notes { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .guide .gname { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .guide .gname input { max-width: 220px; }
   .filters { display: flex; gap: 8px; margin: -4px 0 14px; flex-wrap: wrap; }
   .filters:empty { display: none; }
   .fchip { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
@@ -174,6 +191,7 @@
   <span class="spacer"></span>
   <button class="btn" id="btn-refresh" title="Aktualisieren (inkl. Online-Check)">⟳</button>
   <button class="btn" id="btn-add">＋ Projekt</button>
+  <button class="btn ghost" id="btn-guide" title="Anleitung: neues Projekt starten">📖</button>
   <button class="btn ghost" id="btn-logs" title="Protokolle der letzten Deploys, Umzüge und Updates">📜 Logs</button>
   <button class="btn ghost" id="btn-update" title="Panel-Code aktualisieren (von GitHub)">⬆ Update</button>
   <button class="btn ghost" id="btn-theme" title="Hell/Dunkel umschalten">🌓</button>
@@ -739,7 +757,9 @@
         h("div", {}, h("label", { class: "f" }, "Titel (optional)"), fTitle),
         h("div", {}, h("label", { class: "f" }, "Subdomain (optional)"), fSub)),
       preview,
-      h("div", { class: "row end" }, createBtn));
+      h("div", { class: "row end" },
+        h("button", { class: "btn ghost", onclick: () => guideDialog(slug(fName.value) || "fotobox", true) }, "📖 Anleitung"),
+        createBtn));
 
     const body = h("div", {},
       createBox,
@@ -766,6 +786,60 @@
       }));
     }
     fill().catch((e) => list.replaceChildren(h("p", { class: "muted" }, "Fehler: " + e.message)));
+  }
+
+  // ---------- Anleitung „Neues Projekt starten“
+  function guideDialog(name = "fotobox", fromAdd = false) {
+    const nameInput = h("input", { class: "t", value: name, autocomplete: "off", "aria-label": "Projektname" });
+    const steps = h("ol", { class: "steps" });
+    const copyCmd = (text) => h("div", { class: "cmd" }, h("code", {}, text),
+      h("button", { class: "btn ghost", title: "Kopieren", onclick: async (e) => {
+        try { await navigator.clipboard.writeText(text); e.target.textContent = "✓"; setTimeout(() => (e.target.textContent = "Kopieren"), 1500); }
+        catch (_) { toast("Kopieren nicht möglich – bitte markieren", true); }
+      } }, "Kopieren"));
+    const c = (t) => h("code", {}, t);
+    const render = () => {
+      const n = nameInput.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "fotobox";
+      const dir = "C:\\Users\\" + (selfUser() || "<du>") + "\\" + n;
+      steps.replaceChildren(
+        h("li", {}, h("h3", {}, "Im Panel anlegen"),
+          h("p", {}, h("b", {}, "＋ Projekt → Neues Projekt aus Vorlage"), " · Name ", c(n), ", Subdomain und Titel optional → ", h("b", {}, "✨ Anlegen"), "."),
+          h("p", {}, "Das Panel legt Ordner, freien Port, ", c("config.py"), ", Git-Repo, Cloudflare-Tunnel und DNS-Eintrag an und nimmt das Projekt in die Liste auf.")),
+        h("li", {}, h("h3", {}, "Kurz testen"),
+          h("p", {}, h("b", {}, "▶ Starten"), " – nach ca. einer Minute zeigt ", c("https://" + n + ".arnold0110.com"), " die Platzhalterseite. Noch nicht erreichbar? DNS braucht ein paar Minuten.")),
+        h("li", {}, h("h3", {}, "GitHub verbinden"),
+          h("p", {}, "Auf GitHub ein ", h("b", {}, "leeres, privates"), " Repo ", c("arnold0110/" + n), " anlegen (ohne README). Dann einzeln in PowerShell:"),
+          copyCmd("cd " + dir),
+          copyCmd("git remote add origin https://github.com/arnold0110/" + n + ".git"),
+          copyCmd("git push -u origin main")),
+        h("li", {}, h("h3", {}, "Zweck eintragen"),
+          h("p", {}, c("CLAUDE.md"), " im Projektordner öffnen und oben 1–3 Sätze schreiben, was die App können soll. Dann committen und pushen.")),
+        h("li", {}, h("h3", {}, "Mit Claude bauen"),
+          h("p", {}, "Auf claude.ai ein eigenes Projekt anlegen, den Chat in der Desktop-App starten und über ", h("b", {}, "„Add folder“"), " den Ordner ", c(dir), " freigeben. Erster Satz:"),
+          h("p", { class: "quote" }, "„Neues Docker-Projekt " + n + " ist aus der Vorlage angelegt, Ordner ist freigegeben. Es soll … können.“"),
+          h("p", {}, "Dein Setup kennt Claude über den Skill ", c("neues-docker-projekt"), ".")),
+        h("li", {}, h("h3", {}, "Änderungen live bringen (jedes Mal)"),
+          h("p", {}, "committen + pushen → im Panel ", h("b", {}, "im Tab des Rechners, auf dem das Projekt läuft"), ": ", h("b", {}, "⟳ Neu deployen"), ". Dauerhaft? ", h("b", {}, "Autostart"), " einschalten.")));
+    };
+    nameInput.addEventListener("input", render);
+    render();
+    const body = h("div", { class: "guide" },
+      h("div", { class: "gname" }, h("label", { class: "f" }, "Projektname für die Beispiele"), nameInput),
+      steps,
+      h("div", { class: "notes" },
+        h("ul", {},
+          h("li", {}, "Zugangsdaten nur in die ", c("config.py"), " des Projekts und ins Zugangsdaten-PDF auf OneDrive – nie ins Repo."),
+          h("li", {}, "Daten der App immer unter ", c("/data"), " speichern – überlebt Redeploys und den Umzug PC ↔ Laptop."),
+          h("li", {}, "Keine Skripte in einer Admin-PowerShell ausführen."))));
+    openModal("📖 Neues Projekt starten", body, [
+      fromAdd ? h("button", { class: "btn", onclick: addProject }, "← Zurück") : null,
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn primary", onclick: closeModal }, "Schließen"),
+    ].filter(Boolean));
+  }
+  function selfUser() {
+    const p = ((data && data.projects) || []).map((x) => x.path).find((x) => /^[A-Za-z]:\\Users\\/.test(x || ""));
+    return p ? p.split("\\")[2] : "";
   }
 
   // ---------- Panel-Update (Code von GitHub holen, auf einem oder allen Rechnern)
@@ -836,6 +910,7 @@
     } catch (e) { list.replaceChildren(h("p", { class: "muted" }, "Fehler: " + e.message)); }
   }
   $("#btn-logs").onclick = logsDialog;
+  $("#btn-guide").onclick = () => guideDialog();
 
   $("#btn-refresh").onclick = () => load(true);
   $("#btn-add").onclick = addProject;
