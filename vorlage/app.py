@@ -25,6 +25,16 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 
+@app.url_defaults
+def static_cache_busting(endpoint, values):
+    """Hängt ?v=<Änderungszeit> an statische Dateien – sonst liefert Cloudflare bis zu 4 h alte JS/CSS."""
+    if endpoint == "static" and "filename" in values:
+        try:
+            values["v"] = int(os.stat(os.path.join(app.static_folder, values["filename"])).st_mtime)
+        except OSError:
+            pass
+
+
 @app.after_request
 def security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
