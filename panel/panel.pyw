@@ -308,15 +308,11 @@ atexit.register(_kill_tunnel)
 # ------------------------------------------------------------ Start
 
 def open_window(url):
-    if core.IS_WINDOWS:
-        for candidate in (
-            shutil.which("msedge"),
-            os.path.join(os.environ.get("ProgramFiles(x86)", ""), r"Microsoft\Edge\Application\msedge.exe"),
-            os.path.join(os.environ.get("ProgramFiles", ""), r"Microsoft\Edge\Application\msedge.exe"),
-        ):
-            if candidate and os.path.exists(candidate):
-                subprocess.Popen([candidate, f"--app={url}", "--window-size=1250,880"])
-                return
+    """Panel als eigenes App-Fenster öffnen – in Chrome (Fallback: Edge, dann Standardbrowser)."""
+    exe = core.browser_exe()
+    if exe:
+        subprocess.Popen([exe, f"--app={url}", "--window-size=1250,880"])
+        return
     webbrowser.open(url)
 
 

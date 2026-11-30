@@ -4,3 +4,4 @@ __pycache__
 *.pyc
 cloudflared.log
 cloudflared.pid
+CLAUDE.md

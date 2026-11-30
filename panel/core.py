@@ -559,6 +559,31 @@ def create_project(log, name, subdomain, title, used_ports, domain):
 
 # ------------------------------------------------------------ Aktionen
 
+def browser_exe(prefer=("chrome", "msedge")):
+    """Pfad zu Chrome (bevorzugt) bzw. Edge unter Windows – oder None."""
+    if not IS_WINDOWS:
+        return None
+    pf, pf86, local = (os.environ.get(k, "") for k in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"))
+    paths = {
+        "chrome": [os.path.join(b, r"Google\Chrome\Application\chrome.exe") for b in (pf, pf86, local) if b],
+        "msedge": [os.path.join(b, r"Microsoft\Edge\Application\msedge.exe") for b in (pf86, pf) if b],
+    }
+    for name in prefer:
+        for cand in [shutil.which(name)] + paths[name]:
+            if cand and os.path.exists(cand):
+                return cand
+    return None
+
+
+def open_in_browser(url):
+    """Links aus dem Panel in Chrome öffnen (Fallback: Edge, dann Standardbrowser)."""
+    exe = browser_exe()
+    if exe:
+        subprocess.Popen([exe, url])
+    else:
+        webbrowser.open(url)
+
+
 def open_path(target):
     if IS_WINDOWS:
         os.startfile(target)  # noqa: S606
@@ -700,7 +725,7 @@ def action(name, data):
         url = data.get("url", "")
         if not re.match(r"^https?://", url):
             raise ValueError("Ungültige Adresse")
-        webbrowser.open(url)
+        open_in_browser(url)
         return {"ok": True}
 
     # ---- globale Aktionen
